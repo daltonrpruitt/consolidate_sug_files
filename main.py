@@ -324,7 +324,7 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
     ws1.freeze_panes = "A2"
 
     # Write data rows
-    for row_data in out_df.itertuples(index=False):
+    for _, row_data in out_df.iterrows():
         ws1.append(list(row_data))
 
     n_data_rows = len(out_df)
@@ -355,10 +355,10 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
     ws2.freeze_panes = "A2"
 
     # Write static email / name columns, dynamic formula columns for count & latest date
-    for i, row in enumerate(summary_df.itertuples(index=False), start=2):
-        email = str(getattr(row, COL_EMAIL)).strip()
-        fname = str(getattr(row, COL_FNAME))
-        lname = str(getattr(row, COL_LNAME))
+    for i, (_, row) in enumerate(summary_df.iterrows(), start=2):
+        email = str(row[COL_EMAIL]).strip()
+        fname = str(row[COL_FNAME])
+        lname = str(row[COL_LNAME])
 
         ws2.cell(row=i, column=1).value = email
         ws2.cell(row=i, column=2).value = fname
