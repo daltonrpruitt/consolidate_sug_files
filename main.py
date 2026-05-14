@@ -8,20 +8,20 @@ Consolidates multiple CSV/XLSX signup files into a single Excel workbook with:
 Usage:
     python consolidate_signups.py <folder_path> [output_file]
 
-    folder_path  – directory containing the CSV/XLSX input files
-    output_file  – (optional) path for the output xlsx; defaults to
+    folder_path  - directory containing the CSV/XLSX input files
+    output_file  - (optional) path for the output xlsx; defaults to
                    <folder_path>/signup_analysis.xlsx
 
 Supported input formats
 -----------------------
-Format 1 – No "End Date/Time" column.
+Format 1 - No "End Date/Time" column.
     Date is embedded in the "Item" column, e.g.
         "Tuesday, April 29 from 3:30-5:30"
     The date portion is extracted as a (Month Day) string, then combined with
     the year from "Start Date/Time (mm/dd/yyyy)" when that column is present,
     otherwise the current year is assumed.
 
-Format 2 – Has both "Start Date/Time (mm/dd/yyyy)" AND "End Date/Time (mm/dd/yyyy)".
+Format 2 - Has both "Start Date/Time (mm/dd/yyyy)" AND "End Date/Time (mm/dd/yyyy)".
     The canonical date is taken directly from "Start Date/Time (mm/dd/yyyy)".
 """
 
@@ -119,7 +119,7 @@ def extract_date_series(df: pd.DataFrame, fmt: int) -> pd.Series:
         log.debug("    Parsing dates from '%s'", COL_START)
         return pd.to_datetime(df[COL_START], errors="coerce")
 
-    # Format 1 – derive year from Start Date/Time when available
+    # Format 1 - derive year from Start Date/Time when available
     log.debug("    Parsing dates from '%s' column (Format 1)", COL_ITEM)
     fallback_years: list[int | None] = []
     if COL_START in df.columns:
@@ -156,7 +156,7 @@ def process_file(path: Path) -> pd.DataFrame | None:
     try:
         df = read_file(path)
     except Exception as exc:
-        log.error("  Failed to read %s – %s", path.name, exc)
+        log.error("  Failed to read %s - %s", path.name, exc)
         return None
 
     # Normalise column names (strip extra whitespace)
@@ -165,7 +165,7 @@ def process_file(path: Path) -> pd.DataFrame | None:
     required = {COL_EMAIL, COL_FNAME, COL_LNAME, COL_ITEM}
     missing  = required - set(df.columns)
     if missing:
-        log.warning("  Skipping %s – missing columns: %s", path.name, missing)
+        log.warning("  Skipping %s - missing columns: %s", path.name, missing)
         return None
 
     fmt = detect_format(df)
@@ -176,13 +176,13 @@ def process_file(path: Path) -> pd.DataFrame | None:
 
     null_date_count = df[COL_DATE].isna().sum()
     if null_date_count:
-        log.warning("  %d row(s) with unparseable dates in %s – they will be dropped",
+        log.warning("  %d row(s) with unparseable dates in %s - they will be dropped",
                     null_date_count, path.name)
     df = df.dropna(subset=[COL_DATE])
 
     null_email_count = df[COL_EMAIL].isna().sum()
     if null_email_count:
-        log.warning("  %d row(s) with missing Email in %s – they will be dropped",
+        log.warning("  %d row(s) with missing Email in %s - they will be dropped",
                     null_email_count, path.name)
     df = df[df[COL_EMAIL].str.strip().ne("")]
 
@@ -299,7 +299,7 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
     wb = openpyxl.Workbook()
 
     # ------------------------------------------------------------------
-    # Sheet 1 – All Unique Entries
+    # Sheet 1 - All Unique Entries
     # ------------------------------------------------------------------
     ws1 = wb.active
     ws1.title = "All Unique Entries"
@@ -334,7 +334,7 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
     log.debug("Sheet 'All Unique Entries': %d data rows written", n_data_rows)
 
     # ------------------------------------------------------------------
-    # Sheet 2 – Person Summary  (uses Excel formulas for count & latest date)
+    # Sheet 2 - Person Summary  (uses Excel formulas for count & latest date)
     # ------------------------------------------------------------------
     ws2 = wb.create_sheet("Person Summary")
 
@@ -343,7 +343,7 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
         email_col_letter = get_column_letter(display_cols.index(COL_EMAIL) + 1)
         date_col_letter  = get_column_letter(display_cols.index(COL_DATE)  + 1)
     except ValueError:
-        log.error("Email or Date column missing from display columns – cannot build formulas.")
+        log.error("Email or Date column missing from display columns - cannot build formulas.")
         sys.exit(1)
 
     s1_data_range_email = f"'All Unique Entries'!${email_col_letter}$2:${email_col_letter}$10000"
@@ -366,12 +366,12 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
 
         email_cell = f"A{i}"
 
-        # COUNTIF – counts how many times this email appears in Sheet1
+        # COUNTIF - counts how many times this email appears in Sheet1
         ws2.cell(row=i, column=4).value = (
             f"=COUNTIF({s1_data_range_email},{email_cell})"
         )
 
-        # MAXIFS – latest date for this email in Sheet1
+        # MAXIFS - latest date for this email in Sheet1
         ws2.cell(row=i, column=5).value = (
             f"=IFERROR(MAXIFS({s1_data_range_date},{s1_data_range_email},{email_cell}),\"\")"
         )
