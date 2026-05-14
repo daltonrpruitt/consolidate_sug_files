@@ -56,6 +56,7 @@ COL_EMAIL = "Email"
 COL_FNAME = "First Name"
 COL_LNAME = "Last Name"
 COL_DATE  = "Date"          # synthetic column added during processing
+COL_PHONE = "Phone"
 
 # Month name → number for Format-1 date parsing
 MONTH_MAP = {
@@ -244,6 +245,7 @@ def build_summary(unique_df: pd.DataFrame) -> pd.DataFrame:
             **{
                 COL_FNAME:      (COL_FNAME, "first"),
                 COL_LNAME:      (COL_LNAME, "first"),
+                COL_PHONE:      (COL_PHONE, "first"),
                 "Appearances":  (COL_DATE, "count"),
                 "Latest Date":  (COL_DATE, "max"),
             }
@@ -365,7 +367,7 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
     s1_data_range_email = f"'All Unique Entries'!${email_col_letter}$2:${email_col_letter}$10000"
     s1_data_range_date  = f"'All Unique Entries'!${date_col_letter}$2:${date_col_letter}$10000"
 
-    summary_headers = [COL_EMAIL, COL_FNAME, COL_LNAME, "Appearances", "Latest Date"]
+    summary_headers = [COL_EMAIL, COL_FNAME, COL_LNAME, COL_PHONE, "Appearances", "Latest Date"]
     ws2.append(summary_headers)
     style_header_row(ws2, 1, len(summary_headers))
     ws2.freeze_panes = "A2"
@@ -376,14 +378,17 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
         fname = str(row[COL_FNAME])
         lname = str(row[COL_LNAME])
 
+        phone = str(row[COL_PHONE]) if pd.notna(row.get(COL_PHONE)) else ""
+
         ws2.cell(row=i, column=1).value = email
         ws2.cell(row=i, column=2).value = fname
         ws2.cell(row=i, column=3).value = lname
+        ws2.cell(row=i, column=4).value = phone
 
         email_cell = f"A{i}"
 
         # COUNTIF - counts how many times this email appears in Sheet1
-        ws2.cell(row=i, column=4).value = (
+        ws2.cell(row=i, column=8).value = (
             f"=COUNTIF({s1_data_range_email},{email_cell})"
         )
 
@@ -391,14 +396,14 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
         ws2.cell(row=i, column=5).value = (
             f"=IFERROR(MAXIFS({s1_data_range_date},{s1_data_range_email},{email_cell}),\"\")"
         )
-        ws2.cell(row=i, column=5).number_format = "mm/dd/yyyy"
+        ws2.cell(row=i, column=6).number_format = "mm/dd/yyyy"
 
     n_summary_rows = len(summary_df)
     style_data_rows(ws2, 2, 1 + n_summary_rows, len(summary_headers))
 
     # Bold the Appearances column for emphasis
     for row in range(2, 2 + n_summary_rows):
-        ws2.cell(row=row, column=4).font = Font(name="Arial", size=10, bold=True)
+        ws2.cell(row=row, column=5).font = Font(name="Arial", size=10, bold=True)
 
     auto_width(ws2)
 
