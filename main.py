@@ -316,16 +316,18 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
     display_cols = [c for c in display_cols if c in unique_df.columns]
 
     out_df = unique_df[display_cols].copy()
-    out_df[COL_DATE] = pd.to_datetime(out_df[COL_DATE]).dt.strftime("%m/%d/%Y")
+    out_df[COL_DATE] = pd.to_datetime(out_df[COL_DATE]).dt.to_pydatetime()
 
     # Write headers
     ws1.append(display_cols)
     style_header_row(ws1, 1, len(display_cols))
     ws1.freeze_panes = "A2"
 
-    # Write data rows
-    for _, row_data in out_df.iterrows():
+    # Write data rows; apply date number format to the Date column
+    date_col_idx = display_cols.index(COL_DATE) + 1  # 1-based
+    for row_idx, (_, row_data) in enumerate(out_df.iterrows(), start=2):
         ws1.append(list(row_data))
+        ws1.cell(row=row_idx, column=date_col_idx).number_format = "mm/dd/yyyy"
 
     n_data_rows = len(out_df)
     style_data_rows(ws1, 2, 1 + n_data_rows, len(display_cols))
