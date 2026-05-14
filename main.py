@@ -180,11 +180,13 @@ def process_file(path: Path) -> pd.DataFrame | None:
                     null_date_count, path.name)
     df = df.dropna(subset=[COL_DATE])
 
-    null_email_count = df[COL_EMAIL].isna().sum()
+    # Drop rows with missing or blank email
+    df[COL_EMAIL] = df[COL_EMAIL].fillna("").str.strip()
+    null_email_count = (df[COL_EMAIL] == "").sum()
     if null_email_count:
-        log.warning("  %d row(s) with missing Email in %s - they will be dropped",
+        log.warning("  %d row(s) with missing/blank Email in %s - they will be dropped",
                     null_email_count, path.name)
-    df = df[df[COL_EMAIL].str.strip().ne("")]
+    df = df[df[COL_EMAIL] != ""]
 
     log.info("  → %d usable rows after cleaning", len(df))
     return df
@@ -315,18 +317,30 @@ def write_excel(unique_df: pd.DataFrame, summary_df: pd.DataFrame, output_path: 
     # Keep only columns that actually exist
     display_cols = [c for c in display_cols if c in unique_df.columns]
 
+    import datetime as dt_mod
     out_df = unique_df[display_cols].copy()
-    out_df[COL_DATE] = pd.to_datetime(out_df[COL_DATE]).dt.to_pydatetime()
+    # Convert to proper pandas Timestamps first; keep as Timestamp series (not pydatetime array)
+    out_df[COL_DATE] = pd.to_datetime(out_df[COL_DATE], errors="coerce")
 
     # Write headers
     ws1.append(display_cols)
     style_header_row(ws1, 1, len(display_cols))
     ws1.freeze_panes = "A2"
 
-    # Write data rows; apply date number format to the Date column
+    # Write data rows; write date cells explicitly as Python datetime objects
     date_col_idx = display_cols.index(COL_DATE) + 1  # 1-based
     for row_idx, (_, row_data) in enumerate(out_df.iterrows(), start=2):
-        ws1.append(list(row_data))
+        row_list = list(row_data)
+        # Convert Timestamp/NaT at the date position to a plain Python datetime
+        raw_date = row_list[date_col_idx - 1]
+        if pd.notna(raw_date):
+            ts = pd.Timestamp(raw_date)
+            row_list[date_col_idx - 1] = dt_mod.datetime(ts.year, ts.month, ts.day)
+            log.debug("    Row %d: writing date %s", row_idx, row_list[date_col_idx - 1])
+        else:
+            row_list[date_col_idx - 1] = None
+            log.debug("    Row %d: date is NaT/None", row_idx)
+        ws1.append(row_list)
         ws1.cell(row=row_idx, column=date_col_idx).number_format = "mm/dd/yyyy"
 
     n_data_rows = len(out_df)
